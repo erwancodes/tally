@@ -4,9 +4,11 @@ import { sum, type Overview as OverviewData, type Period } from "../lib/api";
 import { agentColor, agentName } from "../lib/agents";
 import { ago, compact, formatDay, formatShortDay, percent, variation } from "../lib/format";
 import type { OverviewState } from "../lib/useOverview";
+import { ShareDialog } from "./Share";
 
 export function Overview({ data, onSettings }: { data: OverviewState; onSettings: () => void }) {
   const { overview, updatedAt, progress } = data;
+  const [sharing, setSharing] = useState(false);
   if (!overview) return <Scanning progress={progress} />;
 
   const cache = overview.include_cache;
@@ -17,8 +19,17 @@ export function Overview({ data, onSettings }: { data: OverviewState; onSettings
     <div className="flex flex-col gap-6">
       <div className="flex items-baseline justify-between">
         <h1 className="text-[22px] font-semibold tracking-tight">Vue d'ensemble</h1>
-        <Updated at={updatedAt} progress={progress} />
+        <div className="flex items-baseline gap-3">
+          <Updated at={updatedAt} progress={progress} />
+          <button
+            onClick={() => setSharing(true)}
+            className="rounded-lg bg-panel-2 px-3 py-1.5 text-[12.5px] transition-colors hover:bg-panel-3 active:scale-[0.98]"
+          >
+            Partager
+          </button>
+        </div>
       </div>
+      {sharing && <ShareDialog overview={overview} onClose={() => setSharing(false)} />}
 
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Today" hint="vs yesterday at the same time" period={overview.summary.today} cache={cache} delay={0} />
