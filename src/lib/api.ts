@@ -41,6 +41,16 @@ export type Settings = {
   include_cache: boolean;
   alert_daily: number | null;
   alert_monthly: number | null;
+  widget: boolean;
+};
+export type Wrapped = {
+  year: number;
+  daily: DayStat[];
+  hourly: number[];
+  models: ModelTotals[];
+  sessions: number;
+  projects: ProjectTotals[];
+  include_cache: boolean;
 };
 export type ScanProgress = { done: number; total: number };
 
@@ -63,6 +73,10 @@ export const api = {
   setSettings: (settings: Settings) => call<void>("set_settings", { settings }),
   pricesUpdated: () => call<number | null>("get_prices_updated"),
   updatePrices: () => call<number>("update_prices"),
+  wrapped: (year: number) => call<Wrapped>("get_wrapped", { year }),
+  years: () => call<number[]>("get_years"),
+  setWidget: (visible: boolean) => call<void>("set_widget", { visible }),
+  openMain: () => call<void>("open_main"),
   update: () => call<string | null>("get_update"),
   installUpdate: () => call<void>("install_update"),
 };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, onEvent } from "../lib/api";
 
-export type View = "overview" | "agents" | "sessions" | "history" | "settings";
+export type View = "overview" | "agents" | "sessions" | "history" | "compare" | "wrapped" | "settings";
 
 const ITEMS: { id: View; label: string; icon: React.ReactNode }[] = [
   {
@@ -37,6 +37,21 @@ const ITEMS: { id: View; label: string; icon: React.ReactNode }[] = [
       <>
         <circle cx="8" cy="8" r="6" />
         <path d="M8 4.5V8l2.5 1.5" />
+      </>
+    ),
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    icon: <path d="M2 11l3.5-3.5 3 2L14 4M2 14h12" />,
+  },
+  {
+    id: "wrapped",
+    label: "Wrapped",
+    icon: (
+      <>
+        <rect x="2" y="6" width="12" height="8" rx="1.5" />
+        <path d="M8 6v8M2 9h12M8 6c-1.5-3-4.5-3-4.5-1S6.5 6 8 6c1.5 0 4.5-.5 4.5-1S9.5 3 8 6" />
       </>
     ),
   },

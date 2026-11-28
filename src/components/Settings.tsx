@@ -47,6 +47,16 @@ export function SettingsView({ onChanged }: { onChanged: () => void }) {
             }}
           />
         </Row>
+        <Row title="Mini widget" detail="A small always-on-top counter for today's tokens.">
+          <Toggle
+            label="Mini widget"
+            on={settings.widget}
+            onChange={async (v) => {
+              setSettings({ ...settings, widget: v });
+              await api.setWidget(v);
+            }}
+          />
+        </Row>
         <Row title="Count cache" detail="Include cache read and write tokens in totals.">
           <Toggle label="Count cache" on={settings.include_cache} onChange={(v) => save({ ...settings, include_cache: v })} />
         </Row>

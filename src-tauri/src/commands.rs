@@ -1,7 +1,7 @@
 //! Commands exposed to the front.
 
 use crate::settings::Settings;
-use crate::store::{DayStat, ModelTotals, ProjectTotals, SessionTotals, Summary};
+use crate::store::{DayStat, ModelTotals, ProjectTotals, SessionTotals, Summary, Wrapped};
 use crate::AppState;
 use serde::Serialize;
 use std::sync::Arc;
@@ -38,18 +38,18 @@ fn enabled_agents(state: &AppState) -> Vec<String> {
 }
 
 #[tauri::command]
-pub fn get_summary(state: State<Arc<AppState>>) -> Res<Summary> {
+pub async fn get_summary(state: State<'_, Arc<AppState>>) -> Res<Summary> {
     state.store.lock().summary(&enabled_agents(&state)).map_err(err)
 }
 
 #[tauri::command]
-pub fn get_daily(days: u32, state: State<Arc<AppState>>) -> Res<Vec<DayStat>> {
+pub async fn get_daily(days: u32, state: State<'_, Arc<AppState>>) -> Res<Vec<DayStat>> {
     state.store.lock().daily(days.clamp(1, 366), &enabled_agents(&state)).map_err(err)
 }
 
 /// Everything the overview needs in one round trip.
 #[tauri::command]
-pub fn get_overview(state: State<Arc<AppState>>) -> Res<Overview> {
+pub async fn get_overview(state: State<'_, Arc<AppState>>) -> Res<Overview> {
     let agents = enabled_agents(&state);
     let store = state.store.lock();
     Ok(Overview {
@@ -61,20 +61,20 @@ pub fn get_overview(state: State<Arc<AppState>>) -> Res<Overview> {
 }
 
 #[tauri::command]
-pub fn get_models(state: State<Arc<AppState>>) -> Res<Vec<ModelTotals>> {
+pub async fn get_models(state: State<'_, Arc<AppState>>) -> Res<Vec<ModelTotals>> {
     state.store.lock().models().map_err(err)
 }
 
 /// Sessions active in the last `days` days, most recent first, at most `limit`.
 #[tauri::command]
-pub fn get_sessions(days: u32, limit: usize, state: State<Arc<AppState>>) -> Res<Vec<SessionTotals>> {
+pub async fn get_sessions(days: u32, limit: usize, state: State<'_, Arc<AppState>>) -> Res<Vec<SessionTotals>> {
     let mut rows = state.store.lock().sessions(crate::store::days_ago_ms(days), &enabled_agents(&state)).map_err(err)?;
     rows.truncate(limit.clamp(1, 1000));
     Ok(rows)
 }
 
 #[tauri::command]
-pub fn get_projects(days: u32, state: State<Arc<AppState>>) -> Res<Vec<ProjectTotals>> {
+pub async fn get_projects(days: u32, state: State<'_, Arc<AppState>>) -> Res<Vec<ProjectTotals>> {
     state.store.lock().projects(crate::store::days_ago_ms(days), &enabled_agents(&state)).map_err(err)
 }
 
@@ -104,7 +104,7 @@ pub fn get_agents(state: State<Arc<AppState>>) -> Vec<AgentInfo> {
 
 /// Forgets every offset and reads all files again.
 #[tauri::command]
-pub fn refresh(app: AppHandle, state: State<Arc<AppState>>) -> Res<()> {
+pub async fn refresh(app: AppHandle, state: State<'_, Arc<AppState>>) -> Res<()> {
     crate::full_rescan(app, state.inner().clone());
     Ok(())
 }
@@ -132,7 +132,10 @@ pub fn set_settings(settings: Settings, app: AppHandle, state: State<Arc<AppStat
     let roots_changed = {
         let mut cur = state.settings.lock();
         let changed = cur.providers != settings.providers;
+        // The widget flag is owned by `set_widget`; a stale front copy must not flip it.
+        let widget = cur.widget;
         *cur = settings;
+        cur.widget = widget;
         cur.save(&state.settings_path).map_err(err)?;
         changed
     };
@@ -142,4 +145,26 @@ pub fn set_settings(settings: Settings, app: AppHandle, state: State<Arc<AppStat
     }
     crate::notify_updated(&app, &state);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn get_wrapped(year: i32, state: State<'_, Arc<AppState>>) -> Res<Wrapped> {
+    let include_cache = state.settings.lock().include_cache;
+    state.store.lock().wrapped(year, &enabled_agents(&state), include_cache).map_err(err)
+}
+
+#[tauri::command]
+pub async fn get_years(state: State<'_, Arc<AppState>>) -> Res<Vec<i32>> {
+    state.store.lock().years().map_err(err)
+}
+
+/// Shows or hides the always-on-top mini widget and remembers the choice.
+#[tauri::command]
+pub fn set_widget(visible: bool, app: AppHandle, state: State<Arc<AppState>>) -> Res<()> {
+    crate::widget::set_visible(&app, &state, visible).map_err(err)
+}
+
+#[tauri::command]
+pub fn open_main(app: AppHandle) {
+    crate::tray::show_main(&app);
 }

@@ -1,4 +1,5 @@
 mod alerts;
+pub mod cli;
 mod commands;
 mod format;
 mod pricing;
@@ -8,6 +9,7 @@ mod store;
 mod tray;
 mod updater;
 mod watcher;
+mod widget;
 
 use parking_lot::Mutex;
 use providers::Provider;
@@ -31,7 +33,7 @@ pub struct AppState {
     pub prices_path: PathBuf,
 }
 
-fn data_dir() -> PathBuf {
+pub(crate) fn data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("Tally")
 }
 
@@ -130,6 +132,10 @@ pub fn run() {
             commands::set_settings,
             commands::get_prices_updated,
             commands::update_prices,
+            commands::get_wrapped,
+            commands::get_years,
+            commands::set_widget,
+            commands::open_main,
             updater::get_update,
             updater::install_update,
         ])
@@ -143,6 +149,9 @@ pub fn run() {
                     let _ = w.show();
                 }
             }
+            if state.settings.lock().widget {
+                let _ = widget::open(&handle);
+            }
             spawn_day_ticker(handle.clone(), state.clone());
             updater::spawn(handle.clone());
             watcher::spawn(handle, state.clone());
@@ -151,8 +160,10 @@ pub fn run() {
         .on_window_event(|window, event| {
             // Closing hides to the tray; "Quit" in the menu really exits.
             if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.hide();
+                if window.label() == "main" {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         })
         .run(tauri::generate_context!())

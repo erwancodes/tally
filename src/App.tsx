@@ -6,6 +6,8 @@ import { Agents } from "./components/Agents";
 import { History } from "./components/History";
 import { Sessions } from "./components/Sessions";
 import { SettingsView } from "./components/Settings";
+import { Compare } from "./components/Compare";
+import { Wrapped } from "./components/Wrapped";
 import { useOverview } from "./lib/useOverview";
 
 export function App() {
@@ -22,6 +24,8 @@ export function App() {
           {view === "agents" && <Agents data={data} />}
           {view === "sessions" && <Sessions data={data} />}
           {view === "history" && <History data={data} />}
+          {view === "compare" && <Compare data={data} />}
+          {view === "wrapped" && <Wrapped data={data} />}
           {view === "settings" && <SettingsView onChanged={data.reload} />}
         </main>
       </div>

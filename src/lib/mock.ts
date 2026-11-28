@@ -1,5 +1,5 @@
 // Sample data for running the front without Tauri. Never used in the app itself.
-import type { AgentInfo, DayStat, ModelTotals, Overview, ProjectTotals, SessionTotals, Settings, Totals } from "./api";
+import type { AgentInfo, DayStat, ModelTotals, Overview, ProjectTotals, SessionTotals, Settings, Totals, Wrapped } from "./api";
 
 function rand(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 233280;
@@ -56,7 +56,7 @@ function period(list: DayStat[], prev: DayStat[]) {
   return { totals: all(list), previous: all(prev), by_agent };
 }
 
-const sixty = days(60);
+const sixty = days(400);
 const last = (n: number, skip = 0) => sixty.slice(sixty.length - n - skip, sixty.length - skip);
 const monthDay = new Date().getDate();
 
@@ -76,7 +76,7 @@ const sessions: SessionTotals[] = Array.from({ length: 14 }, (_, i) => {
   };
 });
 
-let settings: Settings = { providers: {}, include_cache: true, alert_daily: null, alert_monthly: null };
+let settings: Settings = { providers: {}, include_cache: true, alert_daily: null, alert_monthly: null, widget: false };
 
 const handlers: Record<string, (args?: Record<string, unknown>) => unknown> = {
   get_overview: (): Overview => ({
@@ -138,6 +138,24 @@ const handlers: Record<string, (args?: Record<string, unknown>) => unknown> = {
   get_prices_updated: () => null,
   update_prices: () => Date.now(),
   get_update: () => null,
+  get_years: () => [new Date().getFullYear(), new Date().getFullYear() - 1],
+  get_wrapped: (args): Wrapped => {
+    const year = Number(args?.year);
+    const daily = sixty.filter((d) => d.day.startsWith(String(year)));
+    return {
+      year,
+      daily,
+      hourly: Array.from({ length: 24 }, (_, h) => Math.round((h >= 9 && h <= 23 ? 1 : 0.1) * (0.5 + rand(h)) * 4_000_000)),
+      models: (handlers.get_models() as ModelTotals[]),
+      sessions: 412,
+      projects: (handlers.get_projects() as ProjectTotals[]).slice(0, 5),
+      include_cache: settings.include_cache,
+    };
+  },
+  set_widget: (args) => {
+    settings = { ...settings, widget: Boolean(args?.visible) };
+  },
+  open_main: () => undefined,
 };
 
 export async function mock<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {

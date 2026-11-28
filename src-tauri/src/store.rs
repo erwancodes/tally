@@ -106,6 +106,19 @@ pub struct ProjectTotals {
     pub cost: Option<f64>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct Wrapped {
+    pub year: i32,
+    pub daily: Vec<DayStat>,
+    /// Tokens per local hour of day, 24 entries.
+    pub hourly: Vec<u64>,
+    pub models: Vec<ModelTotals>,
+    pub sessions: usize,
+    /// Top 5 projects by tokens.
+    pub projects: Vec<ProjectTotals>,
+    pub include_cache: bool,
+}
+
 fn add_cost(acc: &mut Option<f64>, c: Option<f64>) {
     if let Some(c) = c {
         *acc = Some(acc.unwrap_or(0.0) + c);
@@ -269,37 +282,97 @@ impl Store {
     /// One entry per local day for the last `days` days, oldest first, empty days included.
     pub fn daily(&self, days: u32, agents: &[String]) -> Result<Vec<DayStat>> {
         let today = Local::now().date_naive();
-        let first = today - Duration::days(days.saturating_sub(1) as i64);
+        self.daily_range(today - Duration::days(days.saturating_sub(1) as i64), today, agents)
+    }
+
+    /// One entry per local day from `first` to `last` included, empty days included.
+    pub fn daily_range(&self, first: NaiveDate, last: NaiveDate, agents: &[String]) -> Result<Vec<DayStat>> {
         let mut stmt = self.conn.prepare_cached(&format!(
             "SELECT date(ts/1000, 'unixepoch', 'localtime') AS d, agent, {TOTALS_SQL}
-             FROM events WHERE ts >= ?1 GROUP BY d, agent ORDER BY d"
+             FROM events WHERE ts >= ?1 AND ts < ?2 GROUP BY d, agent ORDER BY d"
         ))?;
         let rows = stmt
-            .query_map([local_ms(first)], |r| {
+            .query_map([local_ms(first), local_ms(last + Duration::days(1))], |r| {
                 Ok((r.get::<_, String>(0)?, AgentTotals { agent: r.get(1)?, totals: row_totals(r, 2)? }))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
-        let mut out: Vec<DayStat> = (0..days as i64)
+        let days = (last - first).num_days().max(-1) + 1;
+        let mut out: Vec<DayStat> = (0..days)
             .map(|i| DayStat { day: (first + Duration::days(i)).format("%Y-%m-%d").to_string(), by_agent: vec![] })
             .collect();
+        let index: HashMap<String, usize> = out.iter().enumerate().map(|(i, d)| (d.day.clone(), i)).collect();
         for (d, a) in rows {
             if !agents.contains(&a.agent) {
                 continue;
             }
-            if let Some(slot) = out.iter_mut().find(|s| s.day == d) {
-                slot.by_agent.push(a);
+            if let Some(&i) = index.get(&d) {
+                out[i].by_agent.push(a);
             }
         }
         Ok(out)
     }
 
-    /// All-time totals per agent and model.
-    pub fn models(&self) -> Result<Vec<ModelTotals>> {
+    /// Tokens per local hour of day (0-23) between two instants.
+    pub fn hourly(&self, from: i64, to: i64, agents: &[String], include_cache: bool) -> Result<Vec<u64>> {
         let mut stmt = self.conn.prepare_cached(&format!(
-            "SELECT agent, COALESCE(model, ''), {TOTALS_SQL}, MAX(ts) FROM events GROUP BY agent, model"
+            "SELECT CAST(strftime('%H', ts/1000, 'unixepoch', 'localtime') AS INTEGER) AS h, agent, {TOTALS_SQL}
+             FROM events WHERE ts >= ?1 AND ts < ?2 GROUP BY h, agent"
         ))?;
         let rows = stmt
-            .query_map([], |r| {
+            .query_map([from, to], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, row_totals(r, 2)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut out = vec![0u64; 24];
+        for (h, agent, t) in rows {
+            if agents.contains(&agent) && (0..24).contains(&h) {
+                out[h as usize] += t.total(include_cache);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Everything the yearly recap needs. Days after today are left out.
+    pub fn wrapped(&self, year: i32, agents: &[String], include_cache: bool) -> Result<Wrapped> {
+        let first = NaiveDate::from_ymd_opt(year, 1, 1).ok_or_else(|| anyhow::anyhow!("bad year"))?;
+        let last = NaiveDate::from_ymd_opt(year, 12, 31).unwrap().min(Local::now().date_naive());
+        let (from, to) = (local_ms(first), local_ms(last + Duration::days(1)));
+        let daily = if last < first { vec![] } else { self.daily_range(first, last, agents)? };
+        let models: Vec<ModelTotals> =
+            self.models_between(from, to)?.into_iter().filter(|m| agents.contains(&m.agent)).collect();
+        let sessions = self.sessions(from, agents)?.into_iter().filter(|s| s.first_ms < to).collect::<Vec<_>>();
+        let mut projects = self.projects(from, agents)?;
+        projects.truncate(5);
+        Ok(Wrapped {
+            year,
+            daily,
+            hourly: self.hourly(from, to, agents, include_cache)?,
+            models,
+            sessions: sessions.len(),
+            projects,
+            include_cache,
+        })
+    }
+
+    /// Years that hold at least one event, newest first.
+    pub fn years(&self) -> Result<Vec<i32>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT DISTINCT CAST(strftime('%Y', ts/1000, 'unixepoch', 'localtime') AS INTEGER) AS y FROM events ORDER BY y DESC",
+        )?;
+        let rows = stmt.query_map([], |r| r.get::<_, i32>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
+
+    /// All-time totals per agent and model.
+    pub fn models(&self) -> Result<Vec<ModelTotals>> {
+        self.models_between(0, i64::MAX)
+    }
+
+    /// Totals per agent and model between two instants.
+    pub fn models_between(&self, from: i64, to: i64) -> Result<Vec<ModelTotals>> {
+        let mut stmt = self.conn.prepare_cached(&format!(
+            "SELECT agent, COALESCE(model, ''), {TOTALS_SQL}, MAX(ts) FROM events WHERE ts >= ?1 AND ts < ?2 GROUP BY agent, model"
+        ))?;
+        let rows = stmt
+            .query_map([from, to], |r| {
                 let model: String = r.get(1)?;
                 let totals = row_totals(r, 2)?;
                 Ok(ModelTotals {
@@ -482,6 +555,21 @@ mod tests {
         assert_eq!(projects.len(), 2);
         assert_eq!(projects[0].project.as_deref(), Some("tally"));
         assert_eq!(projects[0].sessions, 1);
+    }
+
+    #[test]
+    fn wrapped_covers_the_year() {
+        let mut s = Store::in_memory().unwrap();
+        let st = FileState { size: 0, mtime: 0, offset: 0 };
+        s.ingest("f", st, &[ev("a", "claude-code", 0, 5), ev("b", "codex", 0, 7)]).unwrap();
+        let year = Local::now().year();
+        let w = s.wrapped(year, &agents(), false).unwrap();
+        assert_eq!(w.daily.len() as u32, Local::now().ordinal());
+        assert_eq!(w.hourly.len(), 24);
+        assert_eq!(w.hourly.iter().sum::<u64>(), 32);
+        assert_eq!(w.sessions, 2);
+        assert_eq!(s.years().unwrap(), vec![year]);
+        assert!(s.wrapped(year - 5, &agents(), false).unwrap().models.is_empty());
     }
 
     #[test]

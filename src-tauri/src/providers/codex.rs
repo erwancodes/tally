@@ -23,10 +23,13 @@ impl Provider for Codex {
     }
 
     fn default_paths(&self) -> Vec<PathBuf> {
-        vec![super::home().join(".codex").join("sessions")]
+        vec![super::home().join(".codex").join("sessions"), super::home().join(".codex").join("archived_sessions")]
     }
 
     fn parse_file(&self, path: &Path, from_offset: u64) -> Result<(Vec<UsageEvent>, u64)> {
+        if super::is_zst(path) {
+            return parse_compressed(path, from_offset);
+        }
         let mut state = FileState::from_head(path)?;
         let (lines, offset) = read_lines(path, from_offset)?;
         let mut events = Vec::new();
@@ -37,6 +40,19 @@ impl Provider for Codex {
         }
         Ok((events, offset))
     }
+}
+
+/// Newer Codex versions zstd-compress finished rollouts. They no longer grow,
+/// so the whole file is read once and the offset is its compressed size.
+fn parse_compressed(path: &Path, from_offset: u64) -> Result<(Vec<UsageEvent>, u64)> {
+    let size = std::fs::metadata(path)?.len();
+    if from_offset >= size {
+        return Ok((Vec::new(), size));
+    }
+    let text = super::read_zst(path)?;
+    let mut state = FileState::from_text(path, &text);
+    let events = text.lines().filter_map(|l| state.parse_line(l)).collect();
+    Ok((events, size))
 }
 
 struct FileState {
@@ -52,6 +68,10 @@ impl FileState {
     fn from_head(path: &Path) -> Result<Self> {
         let mut head = String::new();
         File::open(path)?.take(HEAD_BYTES).read_to_string(&mut head).ok();
+        Ok(Self::from_text(path, &head))
+    }
+
+    fn from_text(path: &Path, head: &str) -> Self {
         let mut state = FileState {
             file_key: path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
             uses_records: head.contains("\"token_usage_record\""),
@@ -63,7 +83,7 @@ impl FileState {
                 state.absorb_context(line);
             }
         }
-        Ok(state)
+        state
     }
 
     fn absorb_context(&mut self, line: &str) {
@@ -131,6 +151,22 @@ mod tests {
     use super::*;
     use crate::providers::fixture;
     use std::collections::HashSet;
+
+    #[test]
+    fn reads_zstd_compressed_rollouts() {
+        let src = fixture("codex/rollout-with-records.jsonl");
+        let (plain, _) = Codex.parse_file(&src, 0).unwrap();
+        let dir = std::env::temp_dir().join(format!("tally-zst-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zst = dir.join("rollout.jsonl.zst");
+        let raw = std::fs::read(&src).unwrap();
+        std::fs::write(&zst, ruzstd::encoding::compress_to_vec(&raw[..], ruzstd::encoding::CompressionLevel::Fastest)).unwrap();
+        assert!(Codex.source(&zst).is_some());
+        let (events, offset) = Codex.parse_file(&zst, 0).unwrap();
+        assert_eq!(events, plain);
+        assert!(Codex.parse_file(&zst, offset).unwrap().0.is_empty());
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn records_win_over_token_count() {

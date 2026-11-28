@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api, sum, type DayStat } from "../lib/api";
 import { agentColor, agentName } from "../lib/agents";
 import { compact, formatDay } from "../lib/format";
+import { dayTotals, recordDay, streaks } from "../lib/stats";
+import { Heatmap, Stat } from "./Activity";
 import type { OverviewState } from "../lib/useOverview";
 
 const RANGES = [30, 90, 365];
@@ -10,11 +12,22 @@ export function History({ data }: { data: OverviewState }) {
   const [days, setDays] = useState(30);
   const [rows, setRows] = useState<DayStat[]>([]);
   const [filter, setFilter] = useState<string | null>(null);
+  const [year, setYear] = useState<DayStat[]>([]);
   const cache = data.overview?.include_cache ?? true;
 
   useEffect(() => {
     api.daily(days).then(setRows);
   }, [days, data.updatedAt]);
+  useEffect(() => {
+    api.daily(365).then(setYear);
+  }, [data.updatedAt]);
+
+  const yearTotals = dayTotals(
+    year.map((d) => ({ day: d.day, by_agent: d.by_agent.filter((a) => !filter || a.agent === filter) })),
+    cache,
+  );
+  const streak = streaks(yearTotals);
+  const record = recordDay(yearTotals);
 
   const agents = [...new Set(rows.flatMap((d) => d.by_agent.map((a) => a.agent)))].sort();
   const list = [...rows]
@@ -31,6 +44,15 @@ export function History({ data }: { data: OverviewState }) {
           <Segmented options={RANGES.map((r) => ({ id: r, label: `${r}d` }))} value={days} onChange={setDays} />
         </div>
       </div>
+      <section className="rise rounded-2xl bg-panel p-5">
+        <div className="mb-4 grid grid-cols-4 gap-4">
+          <Stat label="Current streak" value={`${streak.current}d`} sub={streak.current ? "Keep it going" : "Start one today"} />
+          <Stat label="Longest streak" value={`${streak.longest}d`} sub="last 12 months" />
+          <Stat label="Active days" value={`${streak.active}`} sub={`of ${yearTotals.length}`} />
+          <Stat label="Record day" value={record ? compact(record.total) : "–"} sub={record ? formatDay(record.day) : undefined} />
+        </div>
+        <Heatmap rows={yearTotals} color={filter ? agentColor(filter) : undefined} />
+      </section>
       <div className="rise rounded-2xl bg-panel p-2">
         {list.length === 0 && <p className="p-4 text-ink-2">No activity in this period.</p>}
         <table className="w-full text-[13px]">

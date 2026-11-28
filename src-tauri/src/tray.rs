@@ -19,10 +19,13 @@ pub fn build(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<TrayIcon> {
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
     let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
     let refresh = MenuItem::with_id(app, "refresh", "Refresh", true, None::<&str>)?;
+    let widget_on = state.settings.lock().widget;
+    let widget = CheckMenuItem::with_id(app, "widget", "Mini widget", true, widget_on, None::<&str>)?;
+    app.manage(crate::widget::TrayItem(widget.clone()));
     let autostart = CheckMenuItem::with_id(app, "autostart", "Launch at startup", true, autostart_on, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&open, &refresh, &autostart, &sep, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &refresh, &widget, &autostart, &sep, &quit])?;
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(app.default_window_icon().cloned().expect("bundled icon"))
@@ -37,6 +40,10 @@ pub fn build(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<TrayIcon> {
                 let on = launcher.is_enabled().unwrap_or(false);
                 let _ = if on { launcher.disable() } else { launcher.enable() };
                 let _ = autostart.set_checked(launcher.is_enabled().unwrap_or(!on));
+            }
+            "widget" => {
+                let on = !state.settings.lock().widget;
+                let _ = crate::widget::set_visible(app, &state, on);
             }
             "quit" => app.exit(0),
             _ => {}

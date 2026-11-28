@@ -10,12 +10,17 @@
   --ink: #ededf0;
   --ink-2: #a3a3ad;
   --ink-3: #6d6d78;
-  --claude: #8fd3a8;
-  --codex: #a99cf2;
-  --opencode: #7cc4e8;
-  --kimi: #f0c27a;
-  --grok: #e88fb8;
-  --cursor: #c9c9d1;
+  /* Brand colours, nudged for contrast on the dark panel. */
+  --claude: #d97757; /* Anthropic / Claude terracotta */
+  --codex: #10a37f; /* OpenAI green */
+  --gemini: #4796e3; /* Gemini blue */
+  --opencode: #f5a524; /* OpenCode amber */
+  --kimi: #6d8cff; /* Moonshot blue */
+  --grok: #f4f4f5; /* xAI white */
+  --cursor: #8b8b96; /* Cursor graphite */
+  /* Token-type colours, independent from agents. */
+  --metric-input: #a3a3ad;
+  --metric-output: #ededf0;
   --up: #8fd3a8;
   --down: #f0a08f;
   color-scheme: dark;
@@ -31,6 +36,7 @@
   --color-ink-3: var(--ink-3);
   --color-claude: var(--claude);
   --color-codex: var(--codex);
+  --color-gemini: var(--gemini);
   --color-opencode: var(--opencode);
   --color-kimi: var(--kimi);
   --color-grok: var(--grok);
@@ -56,6 +62,14 @@ body {
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overflow: hidden;
+}
+
+/* The widget window is see-through around its rounded card. */
+html.widget body {
+  background: transparent !important;
+}
+html.widget #root {
+  position: relative;
 }
 
 /* Outside Tauri there is no Mica: use an opaque ground. */

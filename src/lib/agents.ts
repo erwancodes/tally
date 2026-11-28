@@ -2,6 +2,7 @@
 export const AGENTS: Record<string, { name: string; color: string }> = {
   "claude-code": { name: "Claude Code", color: "var(--claude)" },
   codex: { name: "Codex", color: "var(--codex)" },
+  gemini: { name: "Gemini CLI", color: "var(--gemini)" },
   opencode: { name: "OpenCode", color: "var(--opencode)" },
   kimi: { name: "Kimi Code", color: "var(--kimi)" },
   grok: { name: "Grok CLI", color: "var(--grok)" },

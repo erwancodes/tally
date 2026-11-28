@@ -22,7 +22,7 @@ impl Provider for ClaudeCode {
 
     fn parse_file(&self, path: &Path, from_offset: u64) -> Result<(Vec<UsageEvent>, u64)> {
         let (lines, offset) = read_lines(path, from_offset)?;
-        let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned());
+        let stem = path.file_name().map(|s| s.to_string_lossy().trim_end_matches(".zst").trim_end_matches(".jsonl").to_string());
         let events = lines.iter().filter_map(|l| parse_line(l, stem.as_deref())).collect();
         Ok((events, offset))
     }

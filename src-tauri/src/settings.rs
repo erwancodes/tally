@@ -21,11 +21,13 @@ pub struct Settings {
     pub alert_daily: Option<u64>,
     /// Notify past this many tokens this month; `None` turns it off.
     pub alert_monthly: Option<u64>,
+    /// The always-on-top mini widget is open.
+    pub widget: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { providers: BTreeMap::new(), include_cache: true, alert_daily: None, alert_monthly: None }
+        Settings { providers: BTreeMap::new(), include_cache: true, alert_daily: None, alert_monthly: None, widget: false }
     }
 }
 

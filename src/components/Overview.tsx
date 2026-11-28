@@ -219,12 +219,12 @@ function Donut({ period, cache }: { period: Period; cache: boolean }) {
 function Split({ period, cache }: { period: Period; cache: boolean }) {
   const t = period.totals;
   const parts = [
-    { label: "Input", value: t.input, color: "var(--claude)" },
-    { label: "Output", value: t.output, color: "var(--codex)" },
+    { label: "Input", value: t.input, color: "var(--metric-input)" },
+    { label: "Output", value: t.output, color: "var(--metric-output)" },
     ...(cache
       ? [
-          { label: "Cache read", value: t.cache_read, color: "#5f8f71" },
-          { label: "Cache write", value: t.cache_write, color: "#7468a8" },
+          { label: "Cache read", value: t.cache_read, color: "#5c5c66" },
+          { label: "Cache write", value: t.cache_write, color: "#3a3a42" },
         ]
       : []),
   ];
