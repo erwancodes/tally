@@ -318,6 +318,15 @@ h3 { font-size: var(--t-mid); line-height: 1.2; font-weight: 600; letter-spacing
 .fade-swap { transition: opacity 0.3s; }
 .fade-swap.out { opacity: 0; }
 
+/* What's new */
+.news { padding: 120px var(--m); display: flex; flex-direction: column; gap: 48px; }
+.news__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.news__card { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: var(--r); background: var(--panel); }
+.news__card b { font-size: var(--t-mid); letter-spacing: -0.01em; }
+.news__card span { color: var(--muted); line-height: 1.5; }
+@media (max-width: 1080px) { .news__grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .news { padding: 80px var(--m); } .news__grid { grid-template-columns: 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .reveal, .js .hero .stroke, .js .bar i, .js .foot__mark rect { opacity: 1; transform: none; stroke-dashoffset: 0; transition: none; }
