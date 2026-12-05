@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Classes only live in src/: scanning the whole repo (src-tauri/target, videos/, landing/) costs seconds on every CSS build. */
+@import "tailwindcss" source(".");
 @import "@fontsource-variable/inter";
 
 /* Dark only. The body stays partly transparent so Mica shows through the window. */
