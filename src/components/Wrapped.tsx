@@ -1,21 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { api, sum, type Wrapped as WrappedData } from "../lib/api";
 import { agentColor, agentName } from "../lib/agents";
-import { compact, formatDay, money, parseDay } from "../lib/format";
-import { dayTotals, recordDay, streaks } from "../lib/stats";
+import { compact, formatDay, money } from "../lib/format";
+import { MONTHS, WEEKDAYS, hourLabel as hour, summarize } from "../lib/wrapped";
 import type { OverviewState } from "../lib/useOverview";
 import { Heatmap, Stat } from "./Activity";
 import { Segmented } from "./History";
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { StoryDialog } from "./Story";
 
 export function Wrapped({ data }: { data: OverviewState }) {
   const [years, setYears] = useState<number[]>([]);
   const [year, setYear] = useState(new Date().getFullYear());
   const [w, setW] = useState<WrappedData | null>(null);
   const [copied, setCopied] = useState(false);
+  const [story, setStory] = useState(false);
 
   useEffect(() => {
     api.years().then((ys) => setYears(ys.length ? ys : [new Date().getFullYear()]));
@@ -23,27 +22,11 @@ export function Wrapped({ data }: { data: OverviewState }) {
   useEffect(() => {
     api.wrapped(year).then(setW);
   }, [year, data.updatedAt]);
+  const s = useMemo(() => (w ? summarize(w) : null), [w]);
 
-  if (!w) return <div className="grid h-full place-items-center text-ink-2">Loading…</div>;
-  const cache = w.include_cache;
-  const days = dayTotals(w.daily, cache);
-  const total = days.reduce((s, d) => s + d.total, 0);
-  const st = streaks(days);
-  const record = recordDay(days);
-  const cost = w.models.reduce((s, m) => s + (m.cost ?? 0), 0);
-  const models = [...w.models].filter((m) => m.model).sort((a, b) => sum(b.totals, cache) - sum(a.totals, cache));
-  const agents = new Map<string, number>();
-  for (const m of w.models) agents.set(m.agent, (agents.get(m.agent) ?? 0) + sum(m.totals, cache));
-  const topAgent = [...agents].sort((a, b) => b[1] - a[1])[0];
-  const weekdays = Array(7).fill(0);
-  const months = Array(12).fill(0);
-  for (const d of days) {
-    weekdays[parseDay(d.day).getDay()] += d.total;
-    months[parseDay(d.day).getMonth()] += d.total;
-  }
-  const topWeekday = weekdays.indexOf(Math.max(...weekdays));
-  const topHour = w.hourly.indexOf(Math.max(...w.hourly));
-  const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+  if (!w || !s) return <div className="grid h-full place-items-center text-ink-2">Loading…</div>;
+  const { cache, days, total, cost, models, months, topWeekday, topHour, record, streaks: st } = s;
+  const topAgent = s.agents[0];
 
   if (total === 0)
     return (
@@ -72,13 +55,17 @@ export function Wrapped({ data }: { data: OverviewState }) {
   return (
     <div className="flex flex-col gap-4">
       <Header years={years} year={year} setYear={setYear}>
+        <button onClick={() => setStory(true)} className="rounded-lg bg-ink px-3 py-1.5 text-[12.5px] text-[#0e0e11] transition-colors hover:bg-ink-2 active:scale-[0.98]">
+          Share story
+        </button>
         <button onClick={copy} className="rounded-lg bg-panel-2 px-3 py-1.5 text-[12.5px] transition-colors hover:bg-panel-3 active:scale-[0.98]">
           {copied ? "Copied" : "Copy recap"}
         </button>
       </Header>
+      {story && <StoryDialog summary={s} onClose={() => setStory(false)} />}
 
       <section className="rise relative overflow-hidden rounded-2xl bg-panel p-6">
-        <div className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full opacity-25 blur-3xl" style={{ background: agentColor(topAgent?.[0] ?? "claude-code") }} />
+        <div className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full opacity-25 blur-3xl" style={{ background: agentColor(topAgent?.agent ?? "claude-code") }} />
         <p className="text-[13px] text-ink-2">In {year} you burned</p>
         <div className="num mt-1 text-[52px] leading-none font-semibold tracking-tight">{compact(total)}</div>
         <p className="mt-2 text-[14px] text-ink-2">
@@ -91,7 +78,7 @@ export function Wrapped({ data }: { data: OverviewState }) {
           { label: "Active days", value: `${st.active}`, sub: `of ${days.length}` },
           { label: "Longest streak", value: `${st.longest}d`, sub: st.current ? `current: ${st.current}d` : undefined },
           { label: "Record day", value: record ? compact(record.total) : "–", sub: record ? formatDay(record.day) : undefined },
-          { label: "Favourite agent", value: topAgent ? agentName(topAgent[0]) : "–", sub: topAgent ? `${Math.round((topAgent[1] / total) * 100)}% of tokens` : undefined },
+          { label: "Favourite agent", value: topAgent ? agentName(topAgent.agent) : "–", sub: topAgent ? `${Math.round(topAgent.share * 100)}% of tokens` : undefined },
         ].map((s, i) => (
           <section key={s.label} className="rise rounded-2xl bg-panel p-4" style={{ animationDelay: `${60 + i * 40}ms` }}>
             <Stat {...s} />

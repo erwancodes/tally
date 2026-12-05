@@ -40,6 +40,14 @@ export function recordDay(rows: DayTotal[]): DayTotal | null {
   return rows.reduce<DayTotal | null>((best, r) => (r.total > 0 && (!best || r.total > best.total) ? r : best), null);
 }
 
+/** Heat level 0–4 of a day: 0 is idle, then the quartiles of the active days. */
+export function heatLevels(rows: DayTotal[]): (total: number) => 0 | 1 | 2 | 3 | 4 {
+  const active = rows.map((r) => r.total).filter((t) => t > 0).sort((a, b) => a - b);
+  const q = (p: number) => active[Math.min(active.length - 1, Math.floor(active.length * p))] ?? 0;
+  const [a, b, c] = [q(0.25), q(0.5), q(0.75)];
+  return (t) => (t <= 0 ? 0 : t <= a ? 1 : t <= b ? 2 : t <= c ? 3 : 4);
+}
+
 const zero: Totals = { input: 0, output: 0, cache_read: 0, cache_write: 0 };
 const add = (a: Totals, b: Totals): Totals => ({
   input: a.input + b.input,

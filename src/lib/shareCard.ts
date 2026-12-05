@@ -13,7 +13,7 @@ export type CardData = {
 };
 
 /** Resolve a `var(--x)` colour against the page, so the canvas uses the app palette. */
-function resolve(color: string): string {
+export function resolve(color: string): string {
   const m = color.match(/^var\((--[\w-]+)\)$/);
   if (!m) return color;
   return getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || "#c9c9d1";
@@ -128,7 +128,7 @@ export function drawCard(data: CardData, format: CardFormat, colorOf: (agent: st
   return canvas;
 }
 
-function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath();
   c.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2));
 }

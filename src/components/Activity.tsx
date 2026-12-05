@@ -1,14 +1,12 @@
 import { useMemo } from "react";
 import { agentColor, agentName } from "../lib/agents";
 import { compact, formatDay, parseDay } from "../lib/format";
-import type { DayTotal } from "../lib/stats";
+import { heatLevels, type DayTotal } from "../lib/stats";
 
 /** GitHub-style grid: one column per week (Monday first), one cell per day, tinted by that day's main agent. */
 export function Heatmap({ rows, color = "var(--ink-2)" }: { rows: DayTotal[]; color?: string }) {
-  const { cells, levels, months, agents } = useMemo(() => {
-    const active = rows.map((r) => r.total).filter((t) => t > 0).sort((a, b) => a - b);
-    const q = (p: number) => active[Math.min(active.length - 1, Math.floor(active.length * p))] ?? 0;
-    const levels = [q(0.25), q(0.5), q(0.75)];
+  const { cells, level, months, agents } = useMemo(() => {
+    const level = heatLevels(rows);
     // Pad the first week so rows line up with weekdays.
     const lead = rows.length ? (parseDay(rows[0].day).getDay() + 6) % 7 : 0;
     const cells: (DayTotal | null)[] = [...Array(lead).fill(null), ...rows];
@@ -23,11 +21,10 @@ export function Heatmap({ rows, color = "var(--ink-2)" }: { rows: DayTotal[]; co
       last = m;
     });
     const agents = [...new Set(rows.filter((r) => r.total > 0 && r.top).map((r) => r.top!))];
-    return { cells, levels, months, agents };
+    return { cells, level, months, agents };
   }, [rows]);
   const tint = (c: DayTotal) => (c.top ? agentColor(c.top) : color);
   const weeks = Math.ceil(cells.length / 7) || 1;
-  const level = (t: number) => (t <= 0 ? 0 : t <= levels[0] ? 1 : t <= levels[1] ? 2 : t <= levels[2] ? 3 : 4);
   const alpha = [0, 0.28, 0.5, 0.75, 1];
 
   return (
