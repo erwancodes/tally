@@ -11,6 +11,15 @@ pub struct ProviderSettings {
     pub path: Option<String>,
 }
 
+/// A machine reached over SSH whose agents are tracked too (see `remote.rs`).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(default)]
+pub struct RemoteSettings {
+    /// What you would type after `ssh`: an alias from `~/.ssh/config` or `user@host`.
+    pub host: String,
+    pub disabled: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
@@ -23,11 +32,13 @@ pub struct Settings {
     pub alert_monthly: Option<u64>,
     /// The always-on-top mini widget is open.
     pub widget: bool,
+    /// Remote machines whose agents are mirrored over SSH.
+    pub remotes: Vec<RemoteSettings>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { providers: BTreeMap::new(), include_cache: true, alert_daily: None, alert_monthly: None, widget: false }
+        Settings { providers: BTreeMap::new(), include_cache: true, alert_daily: None, alert_monthly: None, widget: false, remotes: Vec::new() }
     }
 }
 

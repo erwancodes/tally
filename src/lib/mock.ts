@@ -1,5 +1,5 @@
 // Sample data for running the front without Tauri. Never used in the app itself.
-import type { AgentInfo, DayStat, ModelTotals, Overview, ProjectTotals, SessionTotals, Settings, Totals, Wrapped } from "./api";
+import type { AgentInfo, DayStat, ModelTotals, Overview, ProjectTotals, RemoteInfo, SessionTotals, Settings, Totals, Wrapped } from "./api";
 
 function rand(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 233280;
@@ -76,7 +76,7 @@ const sessions: SessionTotals[] = Array.from({ length: 14 }, (_, i) => {
   };
 });
 
-let settings: Settings = { providers: {}, include_cache: true, alert_daily: null, alert_monthly: null, widget: false };
+let settings: Settings = { providers: {}, include_cache: true, alert_daily: null, alert_monthly: null, widget: false, remotes: [] };
 
 const handlers: Record<string, (args?: Record<string, unknown>) => unknown> = {
   get_overview: (): Overview => ({
@@ -156,6 +156,17 @@ const handlers: Record<string, (args?: Record<string, unknown>) => unknown> = {
     settings = { ...settings, widget: Boolean(args?.visible) };
   },
   open_main: () => undefined,
+  get_remotes: (): RemoteInfo[] =>
+    settings.remotes.map((r) => ({
+      host: r.host,
+      enabled: !r.disabled,
+      mirror: `C:\\Users\\dev\\AppData\\Roaming\\Tally\\remotes\\${r.host}`,
+      last_sync_ms: Date.now() - 20_000,
+      error: null,
+      files: 102,
+      syncing: false,
+    })),
+  sync_remotes: () => undefined,
 };
 
 export async function mock<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {

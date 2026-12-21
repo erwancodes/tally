@@ -36,12 +36,23 @@ export type AgentInfo = {
   custom_path: string | null;
 };
 export type ProviderSettings = { disabled: boolean; path: string | null };
+export type RemoteSettings = { host: string; disabled: boolean };
+export type RemoteInfo = {
+  host: string;
+  enabled: boolean;
+  mirror: string;
+  last_sync_ms: number | null;
+  error: string | null;
+  files: number;
+  syncing: boolean;
+};
 export type Settings = {
   providers: Record<string, ProviderSettings>;
   include_cache: boolean;
   alert_daily: number | null;
   alert_monthly: number | null;
   widget: boolean;
+  remotes: RemoteSettings[];
 };
 export type Wrapped = {
   year: number;
@@ -77,6 +88,8 @@ export const api = {
   years: () => call<number[]>("get_years"),
   setWidget: (visible: boolean) => call<void>("set_widget", { visible }),
   openMain: () => call<void>("open_main"),
+  remotes: () => call<RemoteInfo[]>("get_remotes"),
+  syncRemotes: () => call<void>("sync_remotes"),
   update: () => call<string | null>("get_update"),
   installUpdate: () => call<void>("install_update"),
 };

@@ -167,6 +167,7 @@ impl Store {
         conn.execute_batch(
             "PRAGMA journal_mode=WAL;
              PRAGMA synchronous=NORMAL;
+             PRAGMA busy_timeout=5000;
              CREATE TABLE IF NOT EXISTS events(
                id TEXT NOT NULL, agent TEXT NOT NULL, model TEXT, ts INTEGER NOT NULL,
                input INTEGER NOT NULL, output INTEGER NOT NULL,

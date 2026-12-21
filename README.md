@@ -36,10 +36,28 @@ Download the `.msi` or `.exe` from the [latest release](https://github.com/erwan
 
 From 0.2.0 on, Tally checks GitHub for new versions and offers to install them in one click. If you are on 0.1.x, install 0.2.0 over it once; your data is kept.
 
+## Remote machines
+
+Claude Code or Codex running on a VPS? Tally reads their sessions over SSH and adds them to your totals. Nothing is installed on the server. In Settings, under **Remote machines**, type the host as you would after `ssh` (an alias from `~/.ssh/config` or `user@ip`). SSH must log in with a key, with no password prompt. Tally copies only the new lines, every minute.
+
+## Command line
+
+`tally.exe` is also a CLI (`%LOCALAPPDATA%\Tally\tally.exe`):
+
+```
+tally today --json          # tokens today, per agent
+tally summary | daily 30 | models | wrapped
+tally remote test my-vps    # check SSH, change nothing
+tally remote add my-vps     # track a VPS
+tally remote list | sync | remove my-vps
+```
+
+Run `tally help` for everything. For AI agents, [skills/tally/SKILL.md](skills/tally/SKILL.md) is a ready-made skill: copy the `skills/tally` folder into `~/.claude/skills/` (Claude Code) or `~/.codex/skills/` (Codex), and your agent can read your usage and connect a VPS for you.
+
 ## FAQ
 
 **Does my data leave my PC?**
-No. Tally reads the logs your agents already write to your disk and only keeps counters in `%APPDATA%\Tally\tally.db`. The only network request is the update check against GitHub Releases. No telemetry.
+No. Tally reads the logs your agents already write to your disk and only keeps counters in `%APPDATA%\Tally\tally.db`. The only network request is the update check against GitHub Releases, plus SSH to the remote machines you add yourself. No telemetry.
 
 **Does Tally change my agents' files?**
 No, it only reads them.

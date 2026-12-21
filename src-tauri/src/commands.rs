@@ -131,7 +131,7 @@ pub fn get_settings(state: State<Arc<AppState>>) -> Settings {
 pub fn set_settings(settings: Settings, app: AppHandle, state: State<Arc<AppState>>) -> Res<()> {
     let roots_changed = {
         let mut cur = state.settings.lock();
-        let changed = cur.providers != settings.providers;
+        let changed = cur.providers != settings.providers || cur.remotes != settings.remotes;
         // The widget flag is owned by `set_widget`; a stale front copy must not flip it.
         let widget = cur.widget;
         *cur = settings;
@@ -142,6 +142,7 @@ pub fn set_settings(settings: Settings, app: AppHandle, state: State<Arc<AppStat
     if roots_changed {
         // The watcher thread rebuilds its watches and rescans.
         *state.watch_generation.lock() += 1;
+        *state.remote_kick.lock() = true;
     }
     crate::notify_updated(&app, &state);
     Ok(())
@@ -167,4 +168,34 @@ pub fn set_widget(visible: bool, app: AppHandle, state: State<Arc<AppState>>) ->
 #[tauri::command]
 pub fn open_main(app: AppHandle) {
     crate::tray::show_main(&app);
+}
+
+#[derive(Serialize)]
+pub struct RemoteInfo {
+    pub host: String,
+    pub enabled: bool,
+    pub mirror: String,
+    #[serde(flatten)]
+    pub status: crate::remote::RemoteStatus,
+}
+
+#[tauri::command]
+pub fn get_remotes(state: State<Arc<AppState>>) -> Vec<RemoteInfo> {
+    let remotes = state.settings.lock().remotes.clone();
+    let status = state.remote_status.lock();
+    remotes
+        .into_iter()
+        .map(|r| RemoteInfo {
+            mirror: crate::remote::mirror_dir(&r.host).to_string_lossy().into_owned(),
+            status: status.get(r.host.trim()).cloned().unwrap_or_default(),
+            enabled: !r.disabled,
+            host: r.host,
+        })
+        .collect()
+}
+
+/// Syncs remote machines now.
+#[tauri::command]
+pub fn sync_remotes(state: State<Arc<AppState>>) {
+    *state.remote_kick.lock() = true;
 }

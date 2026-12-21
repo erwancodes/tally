@@ -60,6 +60,10 @@ pub fn enabled_roots(state: &AppState) -> Vec<(usize, PathBuf)> {
         .enumerate()
         .filter(|(_, p)| !settings.provider(p.id()).disabled)
         .flat_map(|(i, p)| settings.roots(p.id(), p.default_paths()).into_iter().map(move |r| (i, r)))
+        .chain(crate::remote::roots(&settings).into_iter().filter_map(|(agent, root)| {
+            let i = state.providers.iter().position(|p| p.id() == agent)?;
+            (!settings.provider(agent).disabled).then_some((i, root))
+        }))
         .collect()
 }
 

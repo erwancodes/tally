@@ -4,6 +4,7 @@ mod commands;
 mod format;
 mod pricing;
 mod providers;
+mod remote;
 mod settings;
 mod store;
 mod tray;
@@ -31,9 +32,16 @@ pub struct AppState {
     pub alerts: Mutex<alerts::Fired>,
     pub alerts_path: PathBuf,
     pub prices_path: PathBuf,
+    pub remote_status: Mutex<remote::Statuses>,
+    /// Set to sync remote machines now instead of at the next minute.
+    pub remote_kick: Mutex<bool>,
 }
 
 pub(crate) fn data_dir() -> PathBuf {
+    // For tests and scripts: point Tally at another folder.
+    if let Some(dir) = std::env::var_os("TALLY_DATA_DIR") {
+        return PathBuf::from(dir);
+    }
     dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("Tally")
 }
 
@@ -99,6 +107,8 @@ pub fn run() {
         alerts: Mutex::new(alerts::Fired::load(&alerts_path)),
         alerts_path,
         prices_path,
+        remote_status: Mutex::new(Default::default()),
+        remote_kick: Mutex::new(false),
     });
     let started_hidden = std::env::args().any(|a| a == "--autostart");
 
@@ -136,6 +146,8 @@ pub fn run() {
             commands::get_years,
             commands::set_widget,
             commands::open_main,
+            commands::get_remotes,
+            commands::sync_remotes,
             updater::get_update,
             updater::install_update,
         ])
@@ -154,7 +166,8 @@ pub fn run() {
             }
             spawn_day_ticker(handle.clone(), state.clone());
             updater::spawn(handle.clone());
-            watcher::spawn(handle, state.clone());
+            watcher::spawn(handle.clone(), state.clone());
+            remote::spawn(handle, state.clone());
             Ok(())
         })
         .on_window_event(|window, event| {

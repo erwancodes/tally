@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
-import { api, inTauri, type AgentInfo, type Settings } from "../lib/api";
+import { api, inTauri, onEvent, type AgentInfo, type RemoteInfo, type Settings } from "../lib/api";
 import { agentColor } from "../lib/agents";
 
 export function SettingsView({ onChanged }: { onChanged: () => void }) {
@@ -16,6 +16,8 @@ export function SettingsView({ onChanged }: { onChanged: () => void }) {
   useEffect(() => {
     load();
     if (inTauri) isEnabled().then(setAutostart);
+    // `tally remote add` (often run by an agent) edits settings while this view is open.
+    return onEvent("settings-changed", load);
   }, []);
 
   if (!settings) return null;
@@ -79,6 +81,8 @@ export function SettingsView({ onChanged }: { onChanged: () => void }) {
         />
       ))}
 
+      <Remotes settings={settings} save={save} />
+
       <ModelPrices onChanged={onChanged} />
 
       <section className="rise flex items-center justify-between rounded-2xl bg-panel p-4">
@@ -94,6 +98,106 @@ export function SettingsView({ onChanged }: { onChanged: () => void }) {
         </button>
       </section>
     </div>
+  );
+}
+
+const HOST_RE = /^[^\s'"`$;&|<>\\-][^\s'"`$;&|<>\\]*$/;
+
+function ago(ms: number) {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  return s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`;
+}
+
+/** Machines reached over SSH (a VPS where Claude Code or Codex run). */
+function Remotes({ settings, save }: { settings: Settings; save: (s: Settings) => Promise<void> }) {
+  const [infos, setInfos] = useState<RemoteInfo[]>([]);
+  const [host, setHost] = useState("");
+
+  useEffect(() => {
+    const load = () => api.remotes().then(setInfos);
+    load();
+    const t = setInterval(load, 2000);
+    return () => clearInterval(t);
+  }, [settings.remotes]);
+
+  const remotes = settings.remotes ?? [];
+  const valid = HOST_RE.test(host.trim()) && !remotes.some((r) => r.host === host.trim());
+  const add = async () => {
+    if (!valid) return;
+    await save({ ...settings, remotes: [...remotes, { host: host.trim(), disabled: false }] });
+    setHost("");
+  };
+  const update = (i: number, patch: Partial<{ disabled: boolean }> | null) =>
+    save({ ...settings, remotes: patch === null ? remotes.filter((_, j) => j !== i) : remotes.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+
+  return (
+    <>
+      <div className="flex items-end justify-between">
+        <div>
+          <h2 className="text-[15px] font-medium">Remote machines</h2>
+          <p className="text-[12.5px] text-ink-3">
+            Claude Code and Codex on a VPS, over SSH. Tally copies new session lines every minute; needs key-based SSH (no password prompt).
+          </p>
+        </div>
+        {remotes.length > 0 && (
+          <button
+            onClick={() => api.syncRemotes()}
+            className="shrink-0 rounded-lg bg-panel-2 px-3.5 py-1.5 text-[13px] transition-colors hover:bg-panel-3 active:scale-[0.98]"
+          >
+            Sync now
+          </button>
+        )}
+      </div>
+      <section className="rise flex flex-col gap-1 rounded-2xl bg-panel p-2">
+        {remotes.map((r, i) => {
+          const info = infos.find((x) => x.host === r.host);
+          const status = r.disabled
+            ? "Paused"
+            : info?.syncing
+              ? "Syncing…"
+              : info?.error
+                ? info.error
+                : info?.last_sync_ms
+                  ? `${info.files} session files · synced ${ago(info.last_sync_ms)}`
+                  : "Waiting for the first sync…";
+          const tone = !r.disabled && info?.error ? "text-down" : "text-ink-3";
+          return (
+            <div key={r.host} className="flex items-center justify-between gap-4 rounded-xl px-3 py-3 odd:bg-panel-2/40">
+              <div className="min-w-0">
+                <div className="font-mono text-[13px]">{r.host}</div>
+                <div className={`truncate text-[12.5px] ${tone}`} title={status}>
+                  {status}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <button onClick={() => update(i, null)} className="text-[12.5px] text-ink-3 hover:text-ink">
+                  Remove
+                </button>
+                <Toggle label={`Track ${r.host}`} on={!r.disabled} onChange={(on) => update(i, { disabled: !on })} />
+              </div>
+            </div>
+          );
+        })}
+        <div className="flex items-center gap-2 px-1 py-1">
+          <input
+            value={host}
+            onChange={(e) => setHost(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+            placeholder="my-vps or user@203.0.113.7"
+            aria-label="SSH host"
+            spellCheck={false}
+            className="h-9 flex-1 rounded-lg bg-panel-2 px-3 font-mono text-[13px] text-ink outline-none placeholder:text-ink-3 focus:bg-panel-3"
+          />
+          <button
+            onClick={add}
+            disabled={!valid}
+            className="rounded-lg bg-panel-2 px-3.5 py-1.5 text-[13px] transition-colors hover:bg-panel-3 active:scale-[0.98] disabled:opacity-50"
+          >
+            Add
+          </button>
+        </div>
+      </section>
+    </>
   );
 }
 
