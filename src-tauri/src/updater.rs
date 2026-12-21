@@ -1,7 +1,8 @@
 //! Checks GitHub Releases for a newer signed build and installs it on request.
 
 use parking_lot::Mutex;
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::UpdaterExt;
 
@@ -14,19 +15,40 @@ async fn check(app: &AppHandle) -> Option<String> {
     Some(update.version)
 }
 
-/// Checks shortly after launch, then every 6 hours. Emits `update-available`.
+/// Set when the main window gains focus: the next tick checks again.
+static KICK: AtomicBool = AtomicBool::new(false);
+
+/// Asks for a check now, e.g. when the user brings the window up.
+pub fn kick() {
+    KICK.store(true, Ordering::Relaxed);
+}
+
+/// Checks shortly after launch, then every hour, and when the window gains focus
+/// (at most once a minute). Emits `update-available`.
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(10));
+        let mut last: Option<Instant> = None;
         loop {
-            if let Some(version) = tauri::async_runtime::block_on(check(&app)) {
-                *app.state::<Pending>().0.lock() = Some(version.clone());
-                let _ = app.emit("update-available", version);
+            let kicked = KICK.swap(false, Ordering::Relaxed);
+            let due = match last {
+                None => true,
+                Some(t) => t.elapsed() >= HOURLY || (kicked && t.elapsed() >= MIN_GAP),
+            };
+            if due {
+                last = Some(Instant::now());
+                if let Some(version) = tauri::async_runtime::block_on(check(&app)) {
+                    *app.state::<Pending>().0.lock() = Some(version.clone());
+                    let _ = app.emit("update-available", version);
+                }
             }
-            std::thread::sleep(Duration::from_secs(6 * 3600));
+            std::thread::sleep(Duration::from_secs(1));
         }
     });
 }
+
+const HOURLY: Duration = Duration::from_secs(3600);
+const MIN_GAP: Duration = Duration::from_secs(60);
 
 #[tauri::command]
 pub fn get_update(pending: tauri::State<'_, Pending>) -> Option<String> {

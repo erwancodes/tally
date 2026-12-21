@@ -170,14 +170,15 @@ pub fn run() {
             remote::spawn(handle, state.clone());
             Ok(())
         })
-        .on_window_event(|window, event| {
+        .on_window_event(|window, event| match event {
             // Closing hides to the tray; "Quit" in the menu really exits.
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+            WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
+                api.prevent_close();
+                let _ = window.hide();
             }
+            // Opening Tally is a good moment to look for a new release.
+            WindowEvent::Focused(true) if window.label() == "main" => updater::kick(),
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("error while running tally");
