@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tally · your AI tokens in the Windows taskbar</title>
-  <meta name="description" content="Tally lives in the Windows taskbar and counts your Claude Code, Codex, OpenCode, Kimi Code, Grok CLI and Cursor tokens, by day, week and month. 100% local, MIT open source.">
+  <meta name="description" content="Tally lives in the Windows taskbar and counts your Claude Code, Codex, OpenCode, Kimi Code, Grok CLI, Cursor and Antigravity tokens, by day, week and month. 100% local, MIT open source.">
   <meta name="theme-color" content="#0e0e11">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://tally.erwanx.com/">
@@ -41,7 +41,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__text">
         <h1 id="hero-title" class="reveal">Your AI tokens, right next to the clock.</h1>
-        <p class="hero__lead reveal">Tally lives in the Windows taskbar and counts your Claude Code, Codex, OpenCode, Kimi Code, Grok CLI and Cursor tokens, by day, week and month. Nothing leaves your PC.</p>
+        <p class="hero__lead reveal">Tally lives in the Windows taskbar and counts your Claude Code, Codex, OpenCode, Kimi Code, Grok CLI, Cursor and Antigravity tokens, by day, week and month. Nothing leaves your PC.</p>
         <div class="hero__actions reveal">
           <a class="btn btn--primary" href="https://github.com/erwancodes/tally/releases/latest">
             <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 2.5l5.5-.8v5.6H1zM7.3 1.6L15 .5v6.8H7.3zM1 8.1h5.5v5.6L1 13zM7.3 8.1H15v6.9l-7.7-1.1z"/></svg>
@@ -137,7 +137,7 @@
         <li class="step step--1">
           <div class="step__tile reveal" data-ui>
             <div class="installer">
-              <div class="installer__head"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><g stroke-width="1.8" stroke-linecap="round"><path d="M3 3v10M6 3v10M9 3v10M12 3v10" stroke="var(--green)"/><path d="M1.5 11.5L14.5 4.5" stroke="var(--violet)"/></g></svg>Installing Tally 0.5.2</div>
+              <div class="installer__head"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><g stroke-width="1.8" stroke-linecap="round"><path d="M3 3v10M6 3v10M9 3v10M12 3v10" stroke="var(--green)"/><path d="M1.5 11.5L14.5 4.5" stroke="var(--violet)"/></g></svg>Installing Tally 0.5.3</div>
               <div class="installer__bar"><i></i></div>
               <div class="installer__foot"><span>Copying files…</span><span class="num">72%</span></div>
             </div>
@@ -176,18 +176,18 @@
       </ol>
     </section>
 
-    <!-- What's new in 0.5.2 -->
+    <!-- What's new in 0.5.3 -->
     <section class="news" id="new" aria-labelledby="news-title">
       <div class="agents__head">
-        <h2 id="news-title" class="reveal">New in 0.5.2</h2>
-        <p class="reveal">Count the agents on your VPS, and let your AI agent set Tally up for you. <a class="link-arrow" href="https://github.com/erwancodes/tally/releases/tag/v0.5.2">Release notes <span aria-hidden="true">→</span></a></p>
+        <h2 id="news-title" class="reveal">New in 0.5.3</h2>
+        <p class="reveal">See how close you are to your 5-hour and weekly limits, and count Antigravity too. <a class="link-arrow" href="https://github.com/erwancodes/tally/releases/tag/v0.5.3">Release notes <span aria-hidden="true">→</span></a></p>
       </div>
       <ul class="news__grid">
+        <li class="news__card reveal"><b>Limits</b><span>The 5-hour and weekly limits of Claude Code, Codex and Grok CLI: how much is used, when they reset, and whether your pace gets you there. An alert at 80%.</span></li>
+        <li class="news__card reveal"><b>Antigravity</b><span>Google's agent is now counted with the others, model by model.</span></li>
         <li class="news__card reveal"><b>Remote machines</b><span>Claude Code or Codex on a VPS? Add it by its SSH name and Tally counts its tokens with yours. Nothing to install on the server.</span></li>
         <li class="news__card reveal"><b>Agent-ready CLI</b><span><code-path>tally remote add my-vps</code-path>, JSON output and a ready-made skill, so Claude Code or Codex can connect it for you.</span></li>
-        <li class="news__card reveal"><b>Wrapped story</b><span>Your year as a 9:16 image, ready for Instagram or TikTok stories. Copy it or save the PNG.</span></li>
         <li class="news__card reveal"><b>Tally Wrapped</b><span>Your year with AI agents: total tokens, cost, top models, busiest day and longest streak.</span></li>
-        <li class="news__card reveal"><b>Activity heatmap</b><span>A year of days in one grid, each colored by the agent you used most that day.</span></li>
         <li class="news__card reveal"><b>Mini widget</b><span>A small always-on-top counter with today's tokens. Turn it on in Settings.</span></li>
         <li class="news__card reveal"><b><code-path>tally</code-path> CLI</b><span>Today, the week, models and projects, straight from your terminal.</span></li>
       </ul>
@@ -230,6 +230,11 @@
             <span class="index__name">Cursor</span>
             <span class="index__state">Partial</span>
             <div class="index__inline" data-ui><code-path>%APPDATA%\Cursor\User\globalStorage\state.vscdb</code-path></div>
+          </li>
+          <li class="index__row" data-preview="antigravity">
+            <span class="index__name">Antigravity</span>
+            <span class="index__state">Supported</span>
+            <div class="index__inline" data-ui><code-path>~\.gemini\antigravity\conversations\*.db</code-path></div>
           </li>
         </ul>
         <div class="index__frame" aria-hidden="true">
@@ -279,6 +284,13 @@
             </div>
             <figcaption>Input and output, only for messages where Cursor saves a count.</figcaption>
           </figure>
+          <figure class="preview" data-for="antigravity" data-ui>
+            <div class="preview__path">~\.gemini\antigravity\conversations\….db</div>
+            <div class="preview__rows">
+              <div><span>gemini-3-pro</span><b class="num">88.2k</b></div>
+            </div>
+            <figcaption>Input, output and cache read, per model call.</figcaption>
+          </figure>
         </div>
       </div>
       <a class="link-arrow reveal" href="https://github.com/erwancodes/tally/blob/main/docs/ADD_A_PROVIDER.md">Add your agent <span aria-hidden="true">→</span></a>
@@ -305,7 +317,7 @@
         </details>
         <details class="card" name="faq">
           <summary><span class="card__tab">Agents</span><span class="card__q">Which agents are supported?</span><span class="plus" aria-hidden="true"></span></summary>
-          <div class="card__a"><p>Claude Code, Codex, OpenCode, Kimi Code, Grok CLI and Cursor. Each agent is a small Rust module: the <code-path>ADD_A_PROVIDER.md</code-path> guide shows how to add one.</p></div>
+          <div class="card__a"><p>Claude Code, Codex, OpenCode, Kimi Code, Grok CLI, Cursor and Antigravity. Each agent is a small Rust module: the <code-path>ADD_A_PROVIDER.md</code-path> guide shows how to add one.</p></div>
         </details>
         <details class="card" name="faq">
           <summary><span class="card__tab">macOS</span><span class="card__q">Does it work on macOS or Linux?</span><span class="plus" aria-hidden="true"></span></summary>
