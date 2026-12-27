@@ -7,6 +7,7 @@ export const AGENTS: Record<string, { name: string; color: string }> = {
   kimi: { name: "Kimi Code", color: "var(--kimi)" },
   grok: { name: "Grok CLI", color: "var(--grok)" },
   cursor: { name: "Cursor", color: "var(--cursor)" },
+  antigravity: { name: "Antigravity", color: "var(--antigravity)" },
 };
 
 export const agentName = (id: string) => AGENTS[id]?.name ?? id;

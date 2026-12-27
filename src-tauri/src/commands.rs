@@ -102,6 +102,12 @@ pub fn get_agents(state: State<Arc<AppState>>) -> Vec<AgentInfo> {
         .collect()
 }
 
+/// Subscription limits, as each agent last saved them itself.
+#[tauri::command]
+pub fn get_limits(state: State<Arc<AppState>>) -> Vec<crate::limits::Limits> {
+    crate::limits::current(&state)
+}
+
 /// Forgets every offset and reads all files again.
 #[tauri::command]
 pub async fn refresh(app: AppHandle, state: State<'_, Arc<AppState>>) -> Res<()> {

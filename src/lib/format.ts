@@ -43,6 +43,14 @@ export function ago(ms: number, now = Date.now()): string {
   return `${Math.round(h / 24)}d ago`;
 }
 
+/** `at 15:30` today, `Wed at 22:00` another day. */
+export function clock(ms: number, now = Date.now()): string {
+  const d = new Date(ms);
+  const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (d.toDateString() === new Date(now).toDateString()) return `at ${time}`;
+  return `${d.toLocaleDateString("en-US", { weekday: "short" })} at ${time}`;
+}
+
 const dayFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short" });
 const shortFmt = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 

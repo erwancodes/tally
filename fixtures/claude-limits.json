@@ -1,0 +1,21 @@
+{
+  "cachedUsageUtilization": {
+    "fetchedAtMs": 1798380559955,
+    "accountUuid": "account-1",
+    "utilization": {
+      "five_hour": { "utilization": 4, "utilization_precise": 3.8, "resets_at": "2026-12-27T14:30:00+00:00" },
+      "seven_day": { "utilization": 91, "utilization_precise": 90.3, "resets_at": "2026-12-30T21:00:00+00:00" },
+      "seven_day_opus": null,
+      "limits": [
+        { "kind": "session", "group": "session", "percent": 4, "percent_precise": 3.8, "resets_at": "2026-12-27T14:30:00+00:00", "scope": null },
+        { "kind": "weekly_all", "group": "weekly", "percent": 91, "percent_precise": 90.3, "resets_at": "2026-12-30T21:00:00+00:00", "scope": null },
+        { "kind": "weekly_scoped", "group": "weekly", "percent": 0, "percent_precise": 0, "resets_at": "2026-12-30T21:00:00+00:00", "scope": { "model": { "id": null, "display_name": "Fable" }, "surface": null } }
+      ]
+    }
+  },
+  "oauthAccount": {
+    "accountUuid": "account-1",
+    "organizationType": "claude_max",
+    "organizationRateLimitTier": "default_claude_max_5x"
+  }
+}

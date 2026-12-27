@@ -1,5 +1,5 @@
 // Sample data for running the front without Tauri. Never used in the app itself.
-import type { AgentInfo, DayStat, ModelTotals, Overview, ProjectTotals, RemoteInfo, SessionTotals, Settings, Totals, Wrapped } from "./api";
+import type { AgentInfo, DayStat, Limits, ModelTotals, Overview, ProjectTotals, RemoteInfo, SessionTotals, Settings, Totals, Wrapped } from "./api";
 
 function rand(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 233280;
@@ -76,7 +76,7 @@ const sessions: SessionTotals[] = Array.from({ length: 14 }, (_, i) => {
   };
 });
 
-let settings: Settings = { providers: {}, include_cache: true, alert_daily: null, alert_monthly: null, widget: false, remotes: [] };
+let settings: Settings = { providers: {}, include_cache: true, alert_daily: null, alert_monthly: null, alert_limits: 80, widget: false, remotes: [] };
 
 const handlers: Record<string, (args?: Record<string, unknown>) => unknown> = {
   get_overview: (): Overview => ({
@@ -130,6 +130,28 @@ const handlers: Record<string, (args?: Record<string, unknown>) => unknown> = {
       custom_path: null,
     },
   ],
+  get_limits: (): Limits[] => {
+    const now = Date.now();
+    const h = 3_600_000;
+    return [{
+      agent: "claude-code",
+      plan: "Max 5x",
+      fetched_ms: now - 2 * 60_000,
+      windows: [
+        { id: "session", label: "5-hour", percent: 34, resets_ms: now + 2.2 * h, length_ms: 5 * h, reset: false, projected: 61, runs_out_ms: null },
+        { id: "weekly", label: "Weekly", percent: 72, resets_ms: now + 70 * h, length_ms: 168 * h, reset: false, projected: 123, runs_out_ms: now + 38 * h },
+        { id: "weekly:fable", label: "Weekly · Fable", percent: 0, resets_ms: now + 70 * h, length_ms: 168 * h, reset: false, projected: null, runs_out_ms: null },
+      ],
+    }, {
+      agent: "codex",
+      plan: "Plus",
+      fetched_ms: now - 3 * h,
+      windows: [
+        { id: "session", label: "5-hour", percent: 0, resets_ms: null, length_ms: 5 * h, reset: true, projected: null, runs_out_ms: null },
+        { id: "weekly", label: "Weekly", percent: 11, resets_ms: now + 110 * h, length_ms: 168 * h, reset: false, projected: 34, runs_out_ms: null },
+      ],
+    }];
+  },
   get_settings: () => settings,
   set_settings: (args) => {
     settings = args?.settings as Settings;

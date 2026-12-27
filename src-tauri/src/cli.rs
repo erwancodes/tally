@@ -15,6 +15,7 @@ Commands:
   month          This month
   summary        Today, week and month
   daily [N]      One line per day for the last N days (default 7)
+  limits         5-hour and weekly limits of Claude Code, Codex and Grok CLI
   models         All-time totals per model, with estimated cost
   wrapped [YEAR] Yearly recap (default: this year)
   help           This help
@@ -37,7 +38,7 @@ Options:
 
 Example for a status line: tally today --json";
 
-const COMMANDS: &[&str] = &["today", "week", "month", "summary", "daily", "models", "wrapped", "remote", "help"];
+const COMMANDS: &[&str] = &["today", "week", "month", "summary", "daily", "limits", "models", "wrapped", "remote", "help"];
 
 /// Runs a CLI command when the arguments ask for one; returns the exit code.
 /// `None` means: start the app as usual.
@@ -88,6 +89,9 @@ fn exec(args: &[String]) -> anyhow::Result<()> {
         return remote(&dir, &positional[1..], json);
     }
     let settings = Settings::load(&dir.join("settings.json"));
+    if cmd == "limits" {
+        return limits(&settings, json);
+    }
     let cache = settings.include_cache && !args.iter().any(|a| a == "--no-cache");
     crate::pricing::load(&dir.join("prices.json"));
     let agents: Vec<String> = crate::providers::registry()
@@ -203,6 +207,36 @@ fn exec(args: &[String]) -> anyhow::Result<()> {
             }
         }
         other => anyhow::bail!("unknown command '{other}'. Try: tally help"),
+    }
+    Ok(())
+}
+
+/// `tally limits`: straight from the agents' files, so it works with the app closed.
+fn limits(settings: &Settings, json: bool) -> anyhow::Result<()> {
+    let now = chrono::Utc::now().timestamp_millis();
+    let all = crate::limits::visible(&crate::limits::Reader::default().read(settings), settings, now);
+    if json {
+        println!("{}", serde_json::to_string(&all)?);
+        return Ok(());
+    }
+    if all.is_empty() {
+        println!("No limits yet. Claude Code, Codex and Grok CLI save them when they run with a subscription.");
+    }
+    for (i, l) in all.iter().enumerate() {
+        if i > 0 {
+            println!();
+        }
+        let plan = l.plan.as_ref().map(|p| format!(" {p}")).unwrap_or_default();
+        println!("{}{plan}, read {}", crate::limits::name(l.agent), crate::format::local_time(l.fetched_ms));
+        for w in &l.windows {
+            let when = match w.resets_ms {
+                Some(r) => format!("resets {}", crate::format::local_time(r)),
+                None if w.reset => "has reset since the last reading".into(),
+                None => String::new(),
+            };
+            let pace = w.runs_out_ms.map(|r| format!("  full {} at this pace", crate::format::local_time(r))).unwrap_or_default();
+            println!("  {:<18}{:>4.0}%  {when}{pace}", w.label, w.percent);
+        }
     }
     Ok(())
 }

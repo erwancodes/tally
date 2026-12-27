@@ -13,6 +13,7 @@ Tally lives in the Windows taskbar and counts the tokens you burn with your AI c
 - A system tray icon, with a `Today: 1.2M tokens` tooltip on hover.
 - One click opens the window: today, 7 days, current month, a 30-day chart, and a breakdown by agent and by model.
 - Input, output, cache read and cache write, with a setting to count cache or not.
+- The 5-hour and weekly limits of Claude Code, Codex and Grok CLI: how much is used, when they reset, and whether your pace gets you there. A notification at 80% and at the reset.
 - Live updates while an agent writes.
 - Optional launch at Windows startup.
 - Updates itself when a new version is out.
@@ -27,6 +28,7 @@ Tally lives in the Windows taskbar and counts the tokens you burn with your AI c
 | Kimi Code | `~\.kimi\sessions\**\wire.jsonl` | Supported |
 | Grok CLI | `~\.grok\sessions\**\usage.json` | Supported |
 | Cursor | `%APPDATA%\Cursor\User\globalStorage\state.vscdb` | Partial: Cursor saves token counts for only some messages |
+| Antigravity | `~\.gemini\antigravity\conversations\*.db` (also `antigravity-ide` and `antigravity-cli`) | Supported |
 
 Your agent isn't there? [Add it](docs/ADD_A_PROVIDER.md), it's one Rust file.
 
@@ -46,6 +48,7 @@ Claude Code or Codex running on a VPS? Tally reads their sessions over SSH and a
 
 ```
 tally today --json          # tokens today, per agent
+tally limits                # 5-hour and weekly limits per agent
 tally summary | daily 30 | models | wrapped
 tally remote test my-vps    # check SSH, change nothing
 tally remote add my-vps     # track a VPS
@@ -58,6 +61,9 @@ Run `tally help` for everything. For AI agents, [skills/tally/SKILL.md](skills/t
 
 **Does my data leave my PC?**
 No. Tally reads the logs your agents already write to your disk and only keeps counters in `%APPDATA%\Tally\tally.db`. The only network request is the update check against GitHub Releases, plus SSH to the remote machines you add yourself. No telemetry.
+
+**Where do the limits come from?**
+From the last reading each agent saved on your disk: Claude Code in `~\.claude.json`, Codex in its session files, Grok CLI in its log (paid plans only). Tally does not use your logins or call anyone, so the numbers are as fresh as your last use of that agent. OpenCode, Kimi Code, Cursor and Antigravity were not found to save theirs, so they have none.
 
 **Does Tally change my agents' files?**
 No, it only reads them.

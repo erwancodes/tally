@@ -35,6 +35,18 @@ export type AgentInfo = {
   default_roots: string[];
   custom_path: string | null;
 };
+export type LimitWindow = {
+  id: string;
+  label: string;
+  percent: number;
+  resets_ms: number | null;
+  length_ms: number;
+  /** Ended since the last reading: usage since then is unknown. */
+  reset: boolean;
+  projected: number | null;
+  runs_out_ms: number | null;
+};
+export type Limits = { agent: string; plan: string | null; fetched_ms: number; windows: LimitWindow[] };
 export type ProviderSettings = { disabled: boolean; path: string | null };
 export type RemoteSettings = { host: string; disabled: boolean };
 export type RemoteInfo = {
@@ -51,6 +63,8 @@ export type Settings = {
   include_cache: boolean;
   alert_daily: number | null;
   alert_monthly: number | null;
+  /** Percentage of a subscription limit. */
+  alert_limits: number | null;
   widget: boolean;
   remotes: RemoteSettings[];
 };
@@ -79,6 +93,7 @@ export const api = {
   sessions: (days: number, limit: number) => call<SessionTotals[]>("get_sessions", { days, limit }),
   projects: (days: number) => call<ProjectTotals[]>("get_projects", { days }),
   agents: () => call<AgentInfo[]>("get_agents"),
+  limits: () => call<Limits[]>("get_limits"),
   refresh: () => call<void>("refresh"),
   settings: () => call<Settings>("get_settings"),
   setSettings: (settings: Settings) => call<void>("set_settings", { settings }),

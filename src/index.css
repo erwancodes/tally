@@ -19,6 +19,7 @@
   --kimi: #6d8cff; /* Moonshot blue */
   --grok: #f4f4f5; /* xAI white */
   --cursor: #8b8b96; /* Cursor graphite */
+  --antigravity: #c58af9; /* Google violet, apart from the blues above */
   /* Token-type colours, independent from agents. */
   --metric-input: #a3a3ad;
   --metric-output: #ededf0;
@@ -42,6 +43,7 @@
   --color-kimi: var(--kimi);
   --color-grok: var(--grok);
   --color-cursor: var(--cursor);
+  --color-antigravity: var(--antigravity);
   --color-up: var(--up);
   --color-down: var(--down);
   --font-sans: "Inter Variable", system-ui, sans-serif;

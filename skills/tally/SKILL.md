@@ -23,6 +23,7 @@ Always pass `--json` and parse it. Text output is for humans.
 | `tally week --json` / `tally month --json` | Same for the last 7 days / this month |
 | `tally summary --json` | Today, week and month at once |
 | `tally daily 30 --json` | One row per day |
+| `tally limits --json` | Subscription limits of Claude Code, Codex and Grok CLI, `[]` when none: `[{agent, plan, fetched_ms, windows:[{id, label, percent, resets_ms, reset, projected, runs_out_ms}]}]`. `percent` is used, not left; say how old `fetched_ms` is |
 | `tally models --json` | All-time totals per model, with estimated cost |
 | `tally wrapped 2026 --json` | Yearly recap |
 

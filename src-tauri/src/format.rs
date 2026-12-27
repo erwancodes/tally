@@ -21,6 +21,14 @@ pub fn compact(n: u64) -> String {
     }
 }
 
+/// `at 15:30` today, `Wed at 22:00` another day.
+pub fn local_time(ms: i64) -> String {
+    use chrono::{Local, TimeZone};
+    let Some(t) = Local.timestamp_millis_opt(ms).single() else { return String::new() };
+    let same_day = t.date_naive() == Local::now().date_naive();
+    t.format(if same_day { "at %H:%M" } else { "%a at %H:%M" }).to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::compact;

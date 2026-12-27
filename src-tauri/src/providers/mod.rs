@@ -1,6 +1,7 @@
 //! A provider turns one agent's session files into `UsageEvent`s.
 //! Adding an agent means adding a file here and one line in `registry()`.
 
+mod antigravity;
 mod claude_code;
 mod codex;
 mod cursor;
@@ -16,6 +17,7 @@ use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
+pub use antigravity::Antigravity;
 pub use claude_code::ClaudeCode;
 pub use codex::Codex;
 pub use cursor::Cursor;
@@ -64,7 +66,15 @@ pub trait Provider: Send + Sync {
 }
 
 pub fn registry() -> Vec<Box<dyn Provider>> {
-    vec![Box::new(ClaudeCode), Box::new(Codex), Box::new(OpenCode), Box::new(Kimi), Box::new(Grok), Box::new(Cursor)]
+    vec![
+        Box::new(ClaudeCode),
+        Box::new(Codex),
+        Box::new(OpenCode),
+        Box::new(Kimi),
+        Box::new(Grok),
+        Box::new(Cursor),
+        Box::new(Antigravity),
+    ]
 }
 
 pub(crate) fn home() -> PathBuf {

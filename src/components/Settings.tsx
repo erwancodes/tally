@@ -68,6 +68,9 @@ export function SettingsView({ onChanged }: { onChanged: () => void }) {
         <Row title="Monthly alert" detail="Notify me past this many tokens this month. Leave empty to turn off.">
           <LimitInput label="Monthly alert in millions of tokens" value={settings.alert_monthly} onChange={(v) => save({ ...settings, alert_monthly: v })} />
         </Row>
+        <Row title="Limit alert" detail="Notify me past this share of a 5-hour or weekly limit, and when it resets. Leave empty to turn off.">
+          <LimitInput label="Limit alert in percent" unit="%" scale={1} max={100} value={settings.alert_limits} onChange={(v) => save({ ...settings, alert_limits: v })} />
+        </Row>
       </section>
 
       <h2 className="text-[15px] font-medium">Agents</h2>
@@ -289,16 +292,30 @@ function Row({ title, detail, children }: { title: string; detail: string; child
   );
 }
 
-/** Edited in millions of tokens, stored in tokens. */
-function LimitInput({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: string }) {
-  const shown = value === null ? "" : String(value / 1e6);
+/** Shown divided by `scale`: tokens are edited in millions. */
+function LimitInput({
+  value,
+  onChange,
+  label,
+  unit = "M",
+  scale = 1e6,
+  max = Infinity,
+}: {
+  value: number | null;
+  onChange: (v: number | null) => void;
+  label: string;
+  unit?: string;
+  scale?: number;
+  max?: number;
+}) {
+  const shown = value === null ? "" : String(value / scale);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
 
   const commit = () => {
-    const millions = Number(text.replace(",", "."));
-    const next = text.trim() && millions > 0 ? Math.round(millions * 1e6) : null;
-    setText(next === null ? "" : String(next / 1e6));
+    const typed = Number(text.replace(",", "."));
+    const next = text.trim() && typed > 0 ? Math.min(max, Math.max(1, Math.round(typed * scale))) : null;
+    setText(next === null ? "" : String(next / scale));
     if (next !== value) onChange(next);
   };
 
@@ -314,7 +331,7 @@ function LimitInput({ value, onChange, label }: { value: number | null; onChange
         placeholder="Off"
         className="h-8 w-16 rounded-lg bg-panel-2 px-2.5 text-right text-[13px] text-ink outline-none placeholder:text-ink-3 focus:bg-panel-3"
       />
-      M
+      <span className="w-3">{unit}</span>
     </label>
   );
 }

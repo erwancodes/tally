@@ -2,6 +2,7 @@ mod alerts;
 pub mod cli;
 mod commands;
 mod format;
+mod limits;
 mod pricing;
 mod providers;
 mod remote;
@@ -32,6 +33,8 @@ pub struct AppState {
     pub alerts: Mutex<alerts::Fired>,
     pub alerts_path: PathBuf,
     pub prices_path: PathBuf,
+    /// Last limits saved by each agent.
+    pub limits: Mutex<Vec<limits::Snapshot>>,
     pub remote_status: Mutex<remote::Statuses>,
     /// Set to sync remote machines now instead of at the next minute.
     pub remote_kick: Mutex<bool>,
@@ -45,18 +48,29 @@ pub(crate) fn data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("Tally")
 }
 
+fn enabled_agents(state: &AppState) -> Vec<String> {
+    let s = state.settings.lock();
+    state.providers.iter().filter(|p| !s.provider(p.id()).disabled).map(|p| p.id().to_string()).collect()
+}
+
+/// Today's tokens, and the agents' limits when they are known.
+pub fn refresh_tooltip(app: &AppHandle, state: &AppState) {
+    let agents = enabled_agents(state);
+    let include_cache = state.settings.lock().include_cache;
+    let Ok(total) = state.store.lock().today_total(&agents, include_cache) else { return };
+    let mut text = format!("Today: {} tokens", format::compact(total));
+    for line in limits::current(state).iter().map(limits::short).filter(|s| !s.is_empty()) {
+        text.push_str(&format!("\n{line}"));
+    }
+    if let Some(tray) = app.tray_by_id(tray::TRAY_ID) {
+        let _ = tray.set_tooltip(Some(text));
+    }
+}
+
 /// Refreshes the tray tooltip, checks alerts and tells the front to reload.
 pub fn notify_updated(app: &AppHandle, state: &AppState) {
-    let agents: Vec<String> = {
-        let s = state.settings.lock();
-        state.providers.iter().filter(|p| !s.provider(p.id()).disabled).map(|p| p.id().to_string()).collect()
-    };
-    let include_cache = state.settings.lock().include_cache;
-    if let Ok(total) = state.store.lock().today_total(&agents, include_cache) {
-        if let Some(tray) = app.tray_by_id(tray::TRAY_ID) {
-            let _ = tray.set_tooltip(Some(format!("Today: {} tokens", format::compact(total))));
-        }
-    }
+    refresh_tooltip(app, state);
+    let agents = enabled_agents(state);
     let summary = state.store.lock().summary(&agents);
     if let Ok(summary) = summary {
         alerts::check(app, state, &summary);
@@ -107,6 +121,7 @@ pub fn run() {
         alerts: Mutex::new(alerts::Fired::load(&alerts_path)),
         alerts_path,
         prices_path,
+        limits: Mutex::new(Vec::new()),
         remote_status: Mutex::new(Default::default()),
         remote_kick: Mutex::new(false),
     });
@@ -137,6 +152,7 @@ pub fn run() {
             commands::get_sessions,
             commands::get_projects,
             commands::get_agents,
+            commands::get_limits,
             commands::refresh,
             commands::get_settings,
             commands::set_settings,
@@ -165,6 +181,7 @@ pub fn run() {
                 let _ = widget::open(&handle);
             }
             spawn_day_ticker(handle.clone(), state.clone());
+            limits::spawn(handle.clone(), state.clone());
             updater::spawn(handle.clone());
             watcher::spawn(handle.clone(), state.clone());
             remote::spawn(handle, state.clone());

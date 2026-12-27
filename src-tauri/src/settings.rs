@@ -30,6 +30,8 @@ pub struct Settings {
     pub alert_daily: Option<u64>,
     /// Notify past this many tokens this month; `None` turns it off.
     pub alert_monthly: Option<u64>,
+    /// Notify past this percentage of a subscription limit, and again at its reset; `None` turns it off.
+    pub alert_limits: Option<u64>,
     /// The always-on-top mini widget is open.
     pub widget: bool,
     /// Remote machines whose agents are mirrored over SSH.
@@ -38,7 +40,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { providers: BTreeMap::new(), include_cache: true, alert_daily: None, alert_monthly: None, widget: false, remotes: Vec::new() }
+        Settings { providers: BTreeMap::new(), include_cache: true, alert_daily: None, alert_monthly: None, alert_limits: Some(80), widget: false, remotes: Vec::new() }
     }
 }
 
